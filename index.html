@@ -3,19 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy-First Video Transcriber</title>
+    <title>Privacy-First Whisper AI Transcriber</title>
     <style>
         :root {
-            --bg-color: #121214;
-            --card-bg: #1a1a1e;
-            --accent-color: #6366f1;
-            --text-main: #f3f4f6;
-            --text-muted: #9ca3af;
-            --border-color: #2e2e33;
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-color: #10b981;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
         }
 
         body {
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-family: system-ui, -apple-system, sans-serif;
             background-color: var(--bg-color);
             color: var(--text-main);
             margin: 0;
@@ -26,288 +26,183 @@
 
         .container {
             width: 100%;
-            max-width: 800px;
+            max-width: 750px;
             background: var(--card-bg);
             padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
             border: 1px solid var(--border-color);
         }
 
-        h1 {
-            font-size: 1.8rem;
-            margin-bottom: 5px;
-            color: #fff;
-        }
-
-        .subtitle {
-            color: var(--text-muted);
-            font-size: 0.9rem;
-            margin-bottom: 25px;
-        }
-
-        .input-group {
-            margin-bottom: 20px;
-        }
-
+        h1 { font-size: 1.8rem; margin-bottom: 5px; color: #fff; }
+        .subtitle { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 25px; }
+        .input-group { margin-bottom: 20px; }
+        
         label {
-            display: block;
-            font-weight: 600;
-            margin-bottom: 8px;
-            font-size: 0.85rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: var(--text-muted);
+            display: block; font-weight: 600; margin-bottom: 8px;
+            font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted);
         }
 
         input[type="text"], input[type="file"] {
-            width: 100%;
-            padding: 12px;
-            background: #222227;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            color: #fff;
-            box-sizing: border-box;
-            font-size: 1rem;
+            width: 100%; padding: 12px; background: #0f172a;
+            border: 1px solid var(--border-color); border-radius: 8px;
+            color: #fff; box-sizing: border-box;
         }
-
-        input[type="file"] {
-            padding: 8px;
-            cursor: pointer;
-        }
-
-        .divider {
-            text-align: center;
-            margin: 20px 0;
-            position: relative;
-            color: var(--text-muted);
-            font-size: 0.85rem;
-        }
-
-        .divider::before, .divider::after {
-            content: "";
-            position: absolute;
-            top: 50%;
-            width: 43%;
-            height: 1px;
-            background: var(--border-color);
-        }
-        .divider::before { left: 0; }
-        .divider::after { right: 0; }
 
         .btn {
-            background: var(--accent-color);
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            font-size: 1rem;
-            font-weight: 600;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: opacity 0.2s;
-            width: 100%;
+            background: var(--accent-color); color: #000; border: none;
+            padding: 14px 24px; font-size: 1rem; font-weight: 700;
+            border-radius: 8px; cursor: pointer; width: 100%; margin-top: 10px;
         }
 
-        .btn:hover {
-            opacity: 0.9;
+        .btn:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; }
+
+        .progress-container {
+            margin: 20px 0; background: #0f172a; border-radius: 8px; 
+            overflow: hidden; display: none; height: 20px; position: relative;
         }
 
-        .btn:disabled {
-            background: #4b4b54;
-            cursor: not-allowed;
+        .progress-bar {
+            height: 100%; background: var(--accent-color); width: 0%; transition: width 0.2s;
         }
 
-        video {
-            width: 100%;
-            max-height: 360px;
-            border-radius: 8px;
-            margin-top: 20px;
-            background: #000;
-            display: none;
+        .progress-text {
+            position: absolute; width: 100%; text-align: center; font-size: 0.75rem;
+            line-height: 20px; font-weight: bold; color: #fff;
         }
 
         .output-box {
-            margin-top: 25px;
-            background: #121214;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 20px;
-            min-height: 150px;
-            max-height: 300px;
-            overflow-y: auto;
-            white-space: pre-wrap;
-            position: relative;
+            margin-top: 25px; background: #0f172a; border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 20px; min-height: 150px; max-height: 350px;
+            overflow-y: auto; white-space: pre-wrap; font-size: 0.95rem; line-height: 1.6;
         }
 
-        .status {
-            font-weight: bold;
-            color: var(--accent-color);
-            margin-bottom: 10px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .actions {
-            margin-top: 15px;
-            display: flex;
-            gap: 10px;
-        }
-
-        .btn-secondary {
-            background: #2e2e33;
-            color: var(--text-main);
-            border: 1px solid var(--border-color);
-        }
+        .status { font-weight: bold; color: #38bdf8; margin-top: 15px; }
+        .actions { margin-top: 15px; display: flex; gap: 10px; }
+        .btn-secondary { background: #334155; color: #fff; border: 1px solid var(--border-color); width: auto; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>Video & Audio Transcriber</h1>
-    <div class="subtitle">🔒 In-browser streaming processing. Closing the tab wipes all local session memory.</div>
+    <h1>Whisper AI Transcriber</h1>
+    <div class="subtitle">🔒 Local WebAssembly execution. Wipes entirely from system cache when closed.</div>
 
     <div class="input-group">
-        <label for="videoUrl">Option 1: Paste Video/Audio URL</label>
-        <input type="text" id="videoUrl" placeholder="https://example.com/movie.mp4 or .mp3">
-    </div>
-
-    <div class="divider">OR</div>
-
-    <div class="input-group">
-        <label for="fileUpload">Option 2: Upload Local Video/Audio File</label>
+        <label for="fileUpload">Upload Video or Audio File</label>
         <input type="file" id="fileUpload" accept="video/*, audio/*">
     </div>
 
-    <button id="startBtn" class="btn">Load Media & Start Transcribing</button>
+    <button id="startBtn" class="btn" disabled>Loading Neural Engine...</button>
 
-    <video id="mediaPlayer" controls></video>
+    <div class="progress-container" id="progressContainer">
+        <div class="progress-bar" id="progressBar"></div>
+        <div class="progress-text" id="progressText">0%</div>
+    </div>
 
-    <div class="status" id="statusText">Status: Idle</div>
-    <div class="output-box" id="transcriptOutput">Your transcription will appear here in real-time as the video plays...</div>
+    <div class="status" id="statusText">Status: Setting up environments...</div>
+    <div class="output-box" id="transcriptOutput">The high-accuracy AI transcript will format here...</div>
 
     <div class="actions">
-        <button id="copyBtn" class="btn btn-secondary" style="width: auto;">Copy Text</button>
-        <button id="clearBtn" class="btn btn-secondary" style="width: auto;">Clear Screen</button>
+        <button id="copyBtn" class="btn btn-secondary">Copy Text</button>
+        <button id="clearBtn" class="btn btn-secondary">Clear</button>
     </div>
 </div>
 
-<script>
-    const videoUrlInput = document.getElementById('videoUrl');
-    const fileUploadInput = document.getElementById('fileUpload');
+<script type="module">
+    import { pipeline } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.14.0';
+
+    const fileUpload = document.getElementById('fileUpload');
     const startBtn = document.getElementById('startBtn');
-    const mediaPlayer = document.getElementById('mediaPlayer');
     const statusText = document.getElementById('statusText');
     const transcriptOutput = document.getElementById('transcriptOutput');
-    const copyBtn = document.getElementById('copyBtn');
-    const clearBtn = document.getElementById('clearBtn');
+    const progressContainer = document.getElementById('progressContainer');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
 
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition;
-    let isTranscribing = false;
+    let transcriber;
 
-    if (!SpeechRecognition) {
-        statusText.innerHTML = "⚠️ Error: Browser speech recognition not supported.";
-        startBtn.disabled = true;
-    } else {
-        recognition = new SpeechRecognition();
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        recognition.lang = 'en-US';
+    // Initialize the Whisper Tiny model framework completely locally in browser memory
+    async function loadModel() {
+        try {
+            statusText.innerText = "Status: Downloading OpenAI Whisper Core (approx 75MB)...";
+            progressContainer.style.display = 'block';
 
-        recognition.onresult = (event) => {
-            let finalTranscript = '';
-            for (let i = event.resultIndex; i < event.results.length; ++i) {
-                if (event.results[i].isFinal) {
-                    finalTranscript += event.results[i][0].transcript + ' ';
+            transcriber = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', {
+                progress_callback: (data) => {
+                    if (data.status === 'progress') {
+                        const progress = Math.round(data.progress);
+                        progressBar.style.width = `${progress}%`;
+                        progressText.innerText = `Downloading Model Architecture: ${progress}%`;
+                    }
                 }
-            }
-            if(finalTranscript) {
-                transcriptOutput.innerHTML += `<span>${finalTranscript}</span> `;
-            }
-        };
+            });
 
-        recognition.onerror = (event) => {
-            console.log("Speech error:", event.error);
-            // Ignore benign network or sound-start hiccups on mobile
-            if (event.error === 'not-allowed') {
-                statusText.innerText = "Status: Permission denied.";
-                stopTranscription();
-            }
-        };
-
-        recognition.onend = () => {
-            // Only restart if the video is genuinely still playing
-            if (isTranscribing && !mediaPlayer.paused && !mediaPlayer.ended) {
-                try { recognition.start(); } catch(e) {}
-            }
-        };
+            statusText.innerText = "Status: AI Model loaded successfully inside your browser browser RAM.";
+            progressContainer.style.display = 'none';
+            startBtn.removeAttribute('disabled');
+            startBtn.innerText = "Extract & Transcribe via Local AI";
+        } catch (error) {
+            statusText.innerText = "Error launching neural frameworks: " + error.message;
+        }
     }
 
-    startBtn.addEventListener('click', () => {
-        if (isTranscribing) {
-            stopTranscription();
+    loadModel();
+
+    startBtn.addEventListener('click', async () => {
+        if (!fileUpload.files[0]) {
+            alert("Please load a file first.");
             return;
         }
 
-        let mediaSource = "";
-        if (fileUploadInput.files.length > 0) {
-            mediaSource = URL.createObjectURL(fileUploadInput.files[0]);
-        } else if (videoUrlInput.value.trim() !== "") {
-            mediaSource = videoUrlInput.value.trim();
-        } else {
-            alert("Please provide a video link or file.");
-            return;
+        const file = fileUpload.files[0];
+        statusText.innerText = "Status: Decompiling audio arrays from container file...";
+        startBtn.disabled = true;
+
+        try {
+            // Read binary layout data array
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+            const fileReader = new FileReader();
+
+            fileReader.onload = async (event) => {
+                const buffer = event.target.result;
+                
+                audioContext.decodeAudioData(buffer, async (audioBuffer) => {
+                    let audioData = audioBuffer.getChannelData(0); // Extract channel mono tracks
+
+                    statusText.innerText = "Status: Processing file through OpenAI Whisper network layers...";
+                    
+                    const response = await transcriber(audioData, {
+                        chunk_length_s: 30,
+                        stride_length_s: 5,
+                        return_timestamps: false
+                    });
+
+                    transcriptOutput.innerText = response.text;
+                    statusText.innerText = "Status: Extraction complete!";
+                    startBtn.disabled = false;
+                }, (err) => {
+                    statusText.innerText = "Error decoding track layout structures: " + err.message;
+                    startBtn.disabled = false;
+                });
+            };
+
+            fileReader.readAsArrayBuffer(file);
+
+        } catch (e) {
+            statusText.innerText = "Processing broken: " + e.message;
+            startBtn.disabled = false;
         }
-
-        // Setup the media element
-        mediaPlayer.src = mediaSource;
-        mediaPlayer.style.display = "block";
-        mediaPlayer.load();
-
-        statusText.innerText = "Status: Starting video play...";
-        startBtn.innerText = "Stop Processing";
-        isTranscribing = true;
-
-        // Mobile Fix: Play the video FIRST. 
-        // We wait for the 'playing' event before touching the microphone.
-        mediaPlayer.play().catch(err => {
-            statusText.innerText = "Status: Click play on the video player manually.";
-            console.error("Play block:", err);
-        });
     });
 
-    // This event fires when the video successfully starts streaming audio/video frames
-    mediaPlayer.addEventListener('playing', () => {
-        if (isTranscribing) {
-            statusText.innerText = "Status: Video playing. Activating mic transcriber...";
-            try {
-                recognition.start();
-            } catch(e) {
-                // Already running
-            }
-        }
-    });
-
-    function stopTranscription() {
-        isTranscribing = false;
-        try { recognition.stop(); } catch(e) {}
-        mediaPlayer.pause();
-        startBtn.innerText = "Load Media & Start Transcribing";
-        statusText.innerText = "Status: Stopped.";
-    }
-
-    mediaPlayer.addEventListener('ended', () => {
-        stopTranscription();
-        statusText.innerText = "Status: Finished!";
-    });
-
-    copyBtn.addEventListener('click', () => {
+    document.getElementById('copyBtn').addEventListener('click', () => {
         navigator.clipboard.writeText(transcriptOutput.innerText);
         alert("Copied!");
     });
 
-    clearBtn.addEventListener('click', () => {
+    document.getElementById('clearBtn').addEventListener('click', () => {
         transcriptOutput.innerText = "";
     });
 </script>
+</body>
+</html>
