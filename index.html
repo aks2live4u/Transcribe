@@ -202,57 +202,48 @@
     const copyBtn = document.getElementById('copyBtn');
     const clearBtn = document.getElementById('clearBtn');
 
-    // Browser Web Speech API setup
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition;
     let isTranscribing = false;
 
     if (!SpeechRecognition) {
-        statusText.innerHTML = "⚠️ Error: Your browser doesn't support Web Speech Recognition. Please try Google Chrome or Edge.";
+        statusText.innerHTML = "⚠️ Error: Browser speech recognition not supported.";
         startBtn.disabled = true;
     } else {
         recognition = new SpeechRecognition();
         recognition.continuous = true;
-        recognition.interimResults = true; // Shows live updates as it processes
-        recognition.lang = 'en-US'; // Set target language
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
 
-        // Capture transcribed results
         recognition.onresult = (event) => {
-            let interimTranscript = '';
             let finalTranscript = '';
-
             for (let i = event.resultIndex; i < event.results.length; ++i) {
                 if (event.results[i].isFinal) {
                     finalTranscript += event.results[i][0].transcript + ' ';
-                } else {
-                    interimTranscript += event.results[i][0].transcript;
                 }
             }
-
-            // Print output to container
             if(finalTranscript) {
-                transcriptOutput.innerHTML += `<strong>${finalTranscript}</strong>`;
+                transcriptOutput.innerHTML += `<span>${finalTranscript}</span> `;
             }
         };
 
         recognition.onerror = (event) => {
-            console.error("Speech Recognition Error: ", event.error);
-            if(event.error === 'not-allowed') {
-                statusText.innerText = "Status: Microphone Access Denied. Check browser permissions.";
+            console.log("Speech error:", event.error);
+            // Ignore benign network or sound-start hiccups on mobile
+            if (event.error === 'not-allowed') {
+                statusText.innerText = "Status: Permission denied.";
+                stopTranscription();
             }
         };
 
         recognition.onend = () => {
-            if (isTranscribing) {
-                // Automatically restart if video is still playing (Web Speech times out on silence)
-                recognition.start();
-            } else {
-                statusText.innerText = "Status: Transcription Stopped.";
+            // Only restart if the video is genuinely still playing
+            if (isTranscribing && !mediaPlayer.paused && !mediaPlayer.ended) {
+                try { recognition.start(); } catch(e) {}
             }
         };
     }
 
-    // Main Execution Flow Trigger
     startBtn.addEventListener('click', () => {
         if (isTranscribing) {
             stopTranscription();
@@ -260,66 +251,63 @@
         }
 
         let mediaSource = "";
-
-        // Check file picker priority first, then link URL input
         if (fileUploadInput.files.length > 0) {
-            const file = fileUploadInput.files[0];
-            // Creates a local temporary virtual path representing the file block inside RAM
-            mediaSource = URL.createObjectURL(file);
+            mediaSource = URL.createObjectURL(fileUploadInput.files[0]);
         } else if (videoUrlInput.value.trim() !== "") {
             mediaSource = videoUrlInput.value.trim();
         } else {
-            alert("Please provide a video URL link or pick a local video file first.");
+            alert("Please provide a video link or file.");
             return;
         }
 
-        // Load the chosen file stream path into the background video tag
+        // Setup the media element
         mediaPlayer.src = mediaSource;
         mediaPlayer.style.display = "block";
         mediaPlayer.load();
 
-        // Begin the engines
-        startTranscription();
+        statusText.innerText = "Status: Starting video play...";
+        startBtn.innerText = "Stop Processing";
+        isTranscribing = true;
+
+        // Mobile Fix: Play the video FIRST. 
+        // We wait for the 'playing' event before touching the microphone.
+        mediaPlayer.play().catch(err => {
+            statusText.innerText = "Status: Click play on the video player manually.";
+            console.error("Play block:", err);
+        });
     });
 
-    function startTranscription() {
-        isTranscribing = true;
-        transcriptOutput.innerText = ""; 
-        statusText.innerText = "Status: Listening... System audio is recording via Mic capture loopback.";
-        startBtn.innerText = "Stop Processing";
-        
-        // Start speech dictation engine
-        recognition.start();
-        // Play the video simultaneously
-        mediaPlayer.play();
-    }
+    // This event fires when the video successfully starts streaming audio/video frames
+    mediaPlayer.addEventListener('playing', () => {
+        if (isTranscribing) {
+            statusText.innerText = "Status: Video playing. Activating mic transcriber...";
+            try {
+                recognition.start();
+            } catch(e) {
+                // Already running
+            }
+        }
+    });
 
     function stopTranscription() {
         isTranscribing = false;
-        recognition.stop();
+        try { recognition.stop(); } catch(e) {}
         mediaPlayer.pause();
         startBtn.innerText = "Load Media & Start Transcribing";
-        statusText.innerText = "Status: Interrupted/Paused.";
+        statusText.innerText = "Status: Stopped.";
     }
 
-    // Media tracking safety clean up: stop listening when video ends natively
     mediaPlayer.addEventListener('ended', () => {
-        isTranscribing = false;
-        recognition.stop();
-        statusText.innerText = "Status: Completed successfully!";
-        startBtn.innerText = "Load Media & Start Transcribing";
+        stopTranscription();
+        statusText.innerText = "Status: Finished!";
     });
 
-    // Utilities (Copy & Clean)
     copyBtn.addEventListener('click', () => {
         navigator.clipboard.writeText(transcriptOutput.innerText);
-        alert("Transcript text copied to clipboard!");
+        alert("Copied!");
     });
 
     clearBtn.addEventListener('click', () => {
-        transcriptOutput.innerText = "Cleared. Ready for your next run.";
+        transcriptOutput.innerText = "";
     });
 </script>
-
-</body>
-</html>
